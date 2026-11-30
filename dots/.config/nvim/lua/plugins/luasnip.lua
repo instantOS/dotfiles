@@ -33,7 +33,8 @@ return {
 			store_selection_keys = "<S-Tab>",
 		})
 
-		-- port "evesdropper/luasnip-latex-snippets.nvim" to here
+		-- Non-math snippets. LaTeX math snippets live in
+		-- paperbenni/neovim-latex-suite.
 		require("luasnip.loaders.from_lua").load({ paths = "~/.config/nvim/luasnippets" })
 	end,
 }
