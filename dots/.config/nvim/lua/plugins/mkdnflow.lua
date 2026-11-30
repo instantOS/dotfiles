@@ -24,7 +24,7 @@ return {
 			desc = "Pick daily note (±14 days)",
 		},
 		{
-			"<leader>w#",
+			"<leader>wq",
 			function()
 				require("mywiki").tags()
 			end,
