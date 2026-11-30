@@ -47,12 +47,19 @@ require("lazy").setup({
 
 vim.api.nvim_create_user_command("Debug", ":lua require'mydap'", { nargs = 0 })
 vim.api.nvim_create_user_command("WikiTags", function()
-	require("mywiki").tags()
+	require("paperwiki").tags()
 end, { desc = "List wiki tags" })
 vim.api.nvim_create_user_command("WikiTag", function(opts)
-	require("mywiki").tag_references(opts.args)
+	require("paperwiki").tag_references(opts.args)
 end, { nargs = 1, desc = "List references to a wiki tag" })
-require("mycalendar").setup()
+for _, name in ipairs({ "Calendar", "Cal" }) do
+	vim.api.nvim_create_user_command(name, function(opts)
+		require("paperwiki").calendar.open(opts.args ~= "" and opts.args or nil)
+	end, { nargs = "?", desc = "Diary calendar [YYYY-MM-DD]" })
+end
+vim.keymap.set("n", "<leader>wc", function()
+	require("paperwiki").calendar.open()
+end, { desc = "Diary calendar" })
 
 -- Lean's elaboration runs while you type, so refresh diagnostics in insert
 -- mode too (see the lean.nvim manual).
@@ -103,9 +110,6 @@ inoremap <A-j> <Esc>:m .+1<CR>==gi
 inoremap <A-k> <Esc>:m .-2<CR>==gi
 vnoremap <A-j> :m '>+1<CR>gv=gv
 vnoremap <A-k> :m '<-2<CR>gv=gv
-
-" TODO do this in lua and in mywiki
-"autocmd FileType markdown nnoremap <buffer> <C-Space> <Plug>VimwikiToggleListItem
 
 " let g:user_emmet_expandabbr_key = '<C-,>'
 
