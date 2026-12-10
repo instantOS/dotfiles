@@ -5,35 +5,35 @@ return {
 		{
 			"<leader>ww",
 			function()
-				require("mywiki").quick_switch()
+				require("paperwiki").quick_switch()
 			end,
 			desc = "Open wiki note",
 		},
 		{
 			"<leader>ws",
 			function()
-				require("mywiki").search()
+				require("paperwiki").search()
 			end,
 			desc = "Search wiki",
 		},
 		{
 			"<leader>wt",
 			function()
-				require("mywiki").dailies()
+				require("paperwiki").dailies()
 			end,
 			desc = "Pick daily note (±14 days)",
 		},
 		{
-			"<leader>w#",
+			"<leader>wq",
 			function()
-				require("mywiki").tags()
+				require("paperwiki").tags()
 			end,
 			desc = "List wiki tags",
 		},
 		{
 			"<leader>w<leader>w",
 			function()
-				require("mywiki").open_daily()
+				require("paperwiki").open_daily()
 			end,
 			desc = "Open today's daily note",
 		},
@@ -73,7 +73,7 @@ return {
 				-- text (since folds are disabled) and auto-create a note from the
 				-- word under the cursor. Only follow tags and real links.
 				local links = require("mkdnflow").links
-				local wiki = require("mywiki")
+				local wiki = require("paperwiki")
 				vim.keymap.set("n", "<CR>", function()
 					if wiki.open_url_at_cursor() then
 						return
