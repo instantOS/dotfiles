@@ -92,6 +92,10 @@ return {
 				-- <leader>f saves and <leader>F formats; folds are disabled above.
 				MkdnFoldSection = false,
 				MkdnUnfoldSection = false,
+				-- paperwiki owns normal-mode <Tab>/<S-Tab> link navigation in
+				-- wiki buffers; it also jumps to bare URLs and #tags.
+				MkdnNextLink = false,
+				MkdnPrevLink = false,
 				-- Leave insert-mode <Tab>/<S-Tab> to blink.cmp. mkdnflow's
 				-- fallback feeds a literal tab, which would swallow completion.
 				MkdnTableNextCell = { "i", "<A-l>" },
