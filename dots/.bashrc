@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# ~/.bashrc — Bash counterpart of ~/.zshrc
+
+export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+
+# Cargo environment (the .zshenv equivalent)
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+export OPENCODE_ENABLE_EXA=1
+
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/node_modules/.bin:$PATH"
+# Tool shims make managed commands available before mise activation.
+case ":$PATH:" in
+    *":$HOME/.local/share/mise/shims:"*) ;;
+    *) export PATH="$HOME/.local/share/mise/shims:$PATH" ;;
+esac
+
+export FZF_DEFAULT_OPTS=" \
+--color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8 \
+--color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc \
+--color=marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8 \
+--color=selected-bg:#45475a \
+--multi"
+
+set -o emacs
+
+export EDITOR=nvim
+export ANSIBLE_VAULT_PASSWORD_FILE="/tmp/ansible-vault-pass.$USER"
+
+alias anspass="bash $HOME/.paperbenni/ansible-vault-agent.sh"
+alias g=git
+alias i=ins
+alias j=just
+alias lg=lazygit
+alias open="xdg-open"
+alias v=nvim
+alias vv="nvim ."
+
+alias hr="herdr"
+alias hrr='herdr --remote'
+alias oc="opencode2"
+
+# yazi wrapper which keeps cwd
+y() {
+    local tmp cwd
+    tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+    yazi "$@" --cwd-file="$tmp"
+    if cwd="$(command cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
+        builtin cd -- "$cwd"
+    fi
+    rm -f -- "$tmp"
+}
+
+# bun
+export BUN_INSTALL="$HOME/.bun"
+case ":$PATH:" in
+    *":$BUN_INSTALL/bin:"*) ;;
+    *) export PATH="$BUN_INSTALL/bin:$PATH" ;;
+esac
+
+command_not_found_handle() {
+    if command -v commandfinder >/dev/null 2>&1; then
+        commandfinder "$@"
+    else
+        printf "bash: %s: command not found\n" "$1" >&2
+        return 127
+    fi
+}
+
+# Cache tool-generated init scripts (Bash counterpart of _zsh_cached_init).
+_bash_cached_init() {
+    local name=$1 executable
+    executable=$(type -P -- "$2") || return 127
+    shift 2
+    if [[ $executable == "$HOME/.local/share/mise/shims/"* ]]; then
+        executable=$(command mise which "$name") || return
+    fi
+    executable=$(readlink -f -- "$executable") || return
+    local cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/bash/init
+    local cache=$cache_dir/$name.bash
+    local tool_config=${XDG_CONFIG_HOME:-$HOME/.config}/$name/config.toml
+    local fingerprint="$*:$executable" file info previous=
+    for file in "$executable" "${BASH_SOURCE[0]}" "$tool_config"; do
+        if info=$(stat -L -c '%d:%i:%s:%Y:%Z' -- "$file" 2>/dev/null); then
+            fingerprint+="|$file:$info"
+        else
+            fingerprint+="|$file:missing"
+        fi
+    done
+    [[ -r $cache.key ]] && IFS= read -r previous < "$cache.key"
+    if [[ ! -s $cache || $previous != "$fingerprint" ]]; then
+        command mkdir -p "$cache_dir" || return
+        local tmp=$cache.$$.tmp
+        if "$executable" "$@" >| "$tmp" 2>/dev/null && [[ -s $tmp ]]; then
+            command mv -f "$tmp" "$cache" || return
+            printf '%s\n' "$fingerprint" >| "$tmp.key"
+            command mv -f "$tmp.key" "$cache.key"
+        else
+            command rm -f -- "$tmp"
+            return 1
+        fi
+    fi
+    source "$cache"
+}
+
+# If not running interactively, don't do anything else
+[[ $- != *i* ]] && return
+
+# History: append per prompt and share between sessions
+shopt -s histappend checkwinsize
+HISTCONTROL=ignoreboth
+HISTSIZE=100000
+HISTFILESIZE=200000
+PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+
+# Readline: sensible completion and history search on arrow keys
+bind 'set show-all-if-ambiguous on'
+bind 'set completion-ignore-case on'
+bind 'set colored-stats on'
+bind '"\e[A": history-search-backward'
+bind '"\e[B": history-search-forward'
+
+# bash-completion (usually already sourced by /etc/bash.bashrc)
+if ! declare -F _init_completion >/dev/null 2>&1 && [[ -r /usr/share/bash-completion/bash_completion ]]; then
+    source /usr/share/bash-completion/bash_completion
+fi
+
+# fzf: Ctrl-R/Ctrl-T/Alt-C key bindings and **<Tab> completion
+command -v fzf >/dev/null 2>&1 && eval "$(fzf --bash)"
+
+_bash_cached_init zoxide zoxide init bash
+_bash_cached_init atuin atuin init bash
+_bash_cached_init starship starship init bash
+COMPLETE=bash _bash_cached_init ins ins
+
+# Activate last: PATH is final before mise captures it.
+eval "$(mise activate bash)"
