@@ -3,16 +3,21 @@
 
 export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
 
-# Cargo environment (the .zshenv equivalent)
-[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+# Cargo bin is added to PATH below (the .zshenv equivalent)
 export OPENCODE_ENABLE_EXA=1
 
-export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/node_modules/.bin:$PATH"
+_path_prepend() {
+    case ":$PATH:" in
+        *":$1:"*) ;;
+        *) PATH="$1${PATH:+:$PATH}" ;;
+    esac
+}
+_path_prepend "$HOME/.cargo/bin"
+_path_prepend "$HOME/.local/bin"
+_path_prepend "$HOME/node_modules/.bin"
 # Tool shims make managed commands available before mise activation.
-case ":$PATH:" in
-    *":$HOME/.local/share/mise/shims:"*) ;;
-    *) export PATH="$HOME/.local/share/mise/shims:$PATH" ;;
-esac
+_path_prepend "$HOME/.local/share/mise/shims"
+export PATH
 
 export FZF_DEFAULT_OPTS=" \
 --color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8 \
@@ -52,10 +57,9 @@ y() {
 
 # bun
 export BUN_INSTALL="$HOME/.bun"
-case ":$PATH:" in
-    *":$BUN_INSTALL/bin:"*) ;;
-    *) export PATH="$BUN_INSTALL/bin:$PATH" ;;
-esac
+_path_prepend "$BUN_INSTALL/bin"
+export PATH
+unset -f _path_prepend
 
 command_not_found_handle() {
     if command -v commandfinder >/dev/null 2>&1; then
@@ -69,35 +73,30 @@ command_not_found_handle() {
 # Cache tool-generated init scripts (Bash counterpart of _zsh_cached_init).
 _bash_cached_init() {
     local name=$1 executable
+    local cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/bash/init
+    local cache=$cache_dir/$name.bash
+    local tool_config=${XDG_CONFIG_HOME:-$HOME/.config}/$name/config.toml
+    local tool_config_flat=${XDG_CONFIG_HOME:-$HOME/.config}/$name.toml
+    # Hot path: source the cached script without forking anything.
+    if [[ -s $cache && $cache -nt ${BASH_SOURCE[0]} \
+       && ( ! -e $tool_config || $cache -nt $tool_config ) \
+       && ( ! -e $tool_config_flat || $cache -nt $tool_config_flat ) ]]; then
+        source "$cache"
+        return
+    fi
     executable=$(type -P -- "$2") || return 127
     shift 2
     if [[ $executable == "$HOME/.local/share/mise/shims/"* ]]; then
         executable=$(command mise which "$name") || return
     fi
     executable=$(readlink -f -- "$executable") || return
-    local cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/bash/init
-    local cache=$cache_dir/$name.bash
-    local tool_config=${XDG_CONFIG_HOME:-$HOME/.config}/$name/config.toml
-    local fingerprint="$*:$executable" file info previous=
-    for file in "$executable" "${BASH_SOURCE[0]}" "$tool_config"; do
-        if info=$(stat -L -c '%d:%i:%s:%Y:%Z' -- "$file" 2>/dev/null); then
-            fingerprint+="|$file:$info"
-        else
-            fingerprint+="|$file:missing"
-        fi
-    done
-    [[ -r $cache.key ]] && IFS= read -r previous < "$cache.key"
-    if [[ ! -s $cache || $previous != "$fingerprint" ]]; then
-        command mkdir -p "$cache_dir" || return
-        local tmp=$cache.$$.tmp
-        if "$executable" "$@" >| "$tmp" 2>/dev/null && [[ -s $tmp ]]; then
-            command mv -f "$tmp" "$cache" || return
-            printf '%s\n' "$fingerprint" >| "$tmp.key"
-            command mv -f "$tmp.key" "$cache.key"
-        else
-            command rm -f -- "$tmp"
-            return 1
-        fi
+    command mkdir -p "$cache_dir" || return
+    local tmp=$cache.$$.tmp
+    if "$executable" "$@" >| "$tmp" 2>/dev/null && [[ -s $tmp ]]; then
+        command mv -f "$tmp" "$cache" || return
+    else
+        command rm -f -- "$tmp"
+        return 1
     fi
     source "$cache"
 }
@@ -114,19 +113,22 @@ fi
 [[ -r $_ble_sh ]] && source -- "$_ble_sh" --attach=none
 unset _ble_sh
 
-# History: append per prompt and share between sessions
+# History: append per prompt and share between sessions.
+# PROMPT_COMMAND drops SteamOS's holo payload so it cannot overwrite Starship's PS1 after ble.sh PRECMD hooks.
 shopt -s histappend checkwinsize
 HISTCONTROL=ignoreboth
 HISTSIZE=100000
 HISTFILESIZE=200000
-PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+PROMPT_COMMAND="history -a"
 
-# Readline: sensible completion and history search on arrow keys
-bind 'set show-all-if-ambiguous on'
-bind 'set completion-ignore-case on'
-bind 'set colored-stats on'
-bind '"\e[A": history-search-backward'
-bind '"\e[B": history-search-forward'
+# Readline fallback settings (ble.sh has its own keymaps and completion)
+if [[ -z ${BLE_VERSION-} ]]; then
+    bind 'set show-all-if-ambiguous on'
+    bind 'set completion-ignore-case on'
+    bind 'set colored-stats on'
+    bind '"\e[A": history-search-backward'
+    bind '"\e[B": history-search-forward'
+fi
 
 # Sheldon plugin manager (Bash config; zsh uses plugins.toml)
 if ! command -v sheldon >/dev/null 2>&1; then

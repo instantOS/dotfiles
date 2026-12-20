@@ -11,11 +11,10 @@ inline = 'if [[ -z ${BLE_VERSION-} ]] && command -v fzf >/dev/null 2>&1; then ev
 [plugins.zoxide]
 inline = '_bash_cached_init zoxide zoxide init bash'
 
-[plugins.atuin]
-inline = '_bash_cached_init atuin atuin init bash'
+# atuin is lazy-loaded by ble.sh after the first prompt (see ~/.config/blesh/init.sh)
 
 [plugins.starship]
-inline = '_bash_cached_init starship starship init bash'
+inline = '_bash_cached_init starship starship init bash --print-full-init'
 
 [plugins.ins]
 inline = 'COMPLETE=bash _bash_cached_init ins ins'
