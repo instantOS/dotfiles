@@ -119,18 +119,27 @@ bind 'set colored-stats on'
 bind '"\e[A": history-search-backward'
 bind '"\e[B": history-search-forward'
 
-# bash-completion (usually already sourced by /etc/bash.bashrc)
-if ! declare -F _init_completion >/dev/null 2>&1 && [[ -r /usr/share/bash-completion/bash_completion ]]; then
-    source /usr/share/bash-completion/bash_completion
+# Sheldon plugin manager (Bash config; zsh uses plugins.toml)
+if ! command -v sheldon >/dev/null 2>&1; then
+    echo "Sheldon not found. Installing via mise..."
+    mise use -g sheldon
+    eval "$(mise env --shell bash)"
 fi
-
-# fzf: Ctrl-R/Ctrl-T/Alt-C key bindings and **<Tab> completion
-command -v fzf >/dev/null 2>&1 && eval "$(fzf --bash)"
-
-_bash_cached_init zoxide zoxide init bash
-_bash_cached_init atuin atuin init bash
-_bash_cached_init starship starship init bash
-COMPLETE=bash _bash_cached_init ins ins
+export SHELDON_CONFIG_FILE="$HOME/.config/sheldon/plugins.bash.toml"
+export SHELDON_DATA_DIR="$HOME/.local/share/sheldon-bash"
+_sheldon_cache="$HOME/.config/sheldon/source.bash"
+if [[ ! -s "$_sheldon_cache" \
+   || "$SHELDON_CONFIG_FILE" -nt "$_sheldon_cache" \
+   || "$SHELDON_DATA_DIR/plugins.lock" -nt "$_sheldon_cache" ]]; then
+    _sheldon_tmp=$(mktemp)
+    if sheldon --quiet source >| "$_sheldon_tmp" && [[ -s "$_sheldon_tmp" ]]; then
+        mv -f "$_sheldon_tmp" "$_sheldon_cache"
+    else
+        rm -f -- "$_sheldon_tmp"
+    fi
+fi
+[[ -s "$_sheldon_cache" ]] && source "$_sheldon_cache"
+unset _sheldon_cache _sheldon_tmp
 
 # Activate last: PATH is final before mise captures it.
 eval "$(mise activate bash)"

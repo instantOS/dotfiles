@@ -1,0 +1,21 @@
+shell = "bash"
+
+# System bash-completion (already loaded by /etc/bash.bashrc; needed for login shells)
+[plugins.bash-completion]
+inline = 'if ! declare -F _init_completion >/dev/null 2>&1 && [[ -r /usr/share/bash-completion/bash_completion ]]; then source /usr/share/bash-completion/bash_completion; fi'
+
+# fzf official Bash integration: Ctrl-R/Ctrl-T/Alt-C key bindings + **<Tab> completion
+[plugins.fzf]
+inline = 'command -v fzf >/dev/null 2>&1 && eval "$(fzf --bash)"'
+
+[plugins.zoxide]
+inline = '_bash_cached_init zoxide zoxide init bash'
+
+[plugins.atuin]
+inline = '_bash_cached_init atuin atuin init bash'
+
+[plugins.starship]
+inline = '_bash_cached_init starship starship init bash'
+
+[plugins.ins]
+inline = 'COMPLETE=bash _bash_cached_init ins ins'
