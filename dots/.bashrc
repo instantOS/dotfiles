@@ -105,6 +105,15 @@ _bash_cached_init() {
 # If not running interactively, don't do anything else
 [[ $- != *i* ]] && return
 
+# ble.sh: install via mise if missing, source early (attach at end of file)
+_ble_sh="$HOME/.local/share/mise/installs/http-ble-sh/latest/ble.sh"
+if [[ ! -r $_ble_sh ]]; then
+    echo "ble.sh not found. Installing via mise..."
+    mise use -g "http:ble.sh[url=https://github.com/akinomyoga/ble.sh/releases/download/nightly/ble-nightly.tar.xz]@nightly"
+fi
+[[ -r $_ble_sh ]] && source -- "$_ble_sh" --attach=none
+unset _ble_sh
+
 # History: append per prompt and share between sessions
 shopt -s histappend checkwinsize
 HISTCONTROL=ignoreboth
@@ -143,3 +152,6 @@ unset _sheldon_cache _sheldon_tmp
 
 # Activate last: PATH is final before mise captures it.
 eval "$(mise activate bash)"
+
+# Attach ble.sh after all shell setup (it was sourced with --attach=none above).
+[[ ! ${BLE_VERSION-} ]] || ble-attach
