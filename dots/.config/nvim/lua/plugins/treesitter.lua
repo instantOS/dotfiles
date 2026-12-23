@@ -4,6 +4,22 @@ return {
 	build = ":TSUpdate",
 	lazy = false,
 	config = function()
+		-- Register Blood's parser so :TSInstall / :TSUpdate can manage it.
+		-- nvim-treesitter re-fires this event whenever it reloads its parser table.
+		vim.api.nvim_create_autocmd("User", {
+			group = vim.api.nvim_create_augroup("UserTreesitterBlood", { clear = true }),
+			pattern = "TSUpdate",
+			callback = function()
+				require("nvim-treesitter.parsers").blood = {
+					install_info = {
+						url = "https://github.com/anomalyco/tree-sitter-blood",
+						queries = "queries",
+					},
+					tier = 2,
+				}
+			end,
+		})
+
 		require("nvim-treesitter").setup()
 
 		vim.api.nvim_create_autocmd("FileType", {

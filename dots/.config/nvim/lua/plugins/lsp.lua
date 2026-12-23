@@ -26,12 +26,19 @@ return {
 			},
 		}
 
+		vim.lsp.config("blood", {
+			cmd = { "blood", "lsp" },
+			filetypes = { "blood" },
+			root_markers = { "package.blood", "workspace.blood", ".git" },
+		})
+
 		vim.lsp.enable({
 			"ty", -- Python type checking/completion (mise)
 			"ruff", -- Python lint/format (mise)
 			"tinymist", -- Typst (mise)
 			"rust_analyzer", -- Rust (mise)
 			"clangd", -- C/C++ (system)
+			"blood", -- Blood (`blood lsp`)
 		})
 	end,
 }
