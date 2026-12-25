@@ -1,0 +1,20 @@
+shell = "bash"
+
+# System bash-completion (already loaded by /etc/bash.bashrc; needed for login shells)
+[plugins.bash-completion]
+inline = 'if ! declare -F _init_completion >/dev/null 2>&1; then if [[ -r /usr/share/bash-completion/bash_completion ]]; then source /usr/share/bash-completion/bash_completion; elif [[ -r /etc/profile.d/bash_completion.sh ]]; then source /etc/profile.d/bash_completion.sh; fi; fi'
+
+# fzf integration: ble.sh loads it from ~/.config/blesh/init.sh; fall back to `fzf --bash` without ble.sh
+[plugins.fzf]
+inline = 'if [[ -z ${BLE_VERSION-} ]] && command -v fzf >/dev/null 2>&1; then eval "$(fzf --bash)"; fi'
+
+[plugins.zoxide]
+inline = '_bash_cached_init zoxide zoxide init bash'
+
+# atuin is lazy-loaded by ble.sh after the first prompt (see ~/.config/blesh/init.sh)
+
+[plugins.starship]
+inline = '_bash_cached_init starship starship init bash --print-full-init'
+
+[plugins.ins]
+inline = 'COMPLETE=bash _bash_cached_init ins ins'
